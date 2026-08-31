@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and profile information",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID matching auth UID" },
+        "email": { "type": "string", "description": "User email address" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "photoURL": { "type": "string", "description": "Avatar image URL" },
+        "plan": { "type": "string", "description": "Subscription plan (free, pro, enterprise)" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of account creation" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Website": {
+      "title": "Website / Project",
+      "description": "Managed website project for AEO, GEO, and SEO optimization",
+      "properties": {
+        "id": { "type": "string", "description": "Unique website ID" },
+        "userId": { "type": "string", "description": "User ID who owns this website" },
+        "name": { "type": "string", "description": "Website or project name" },
+        "url": { "type": "string", "description": "Full website URL" },
+        "domain": { "type": "string", "description": "Parsed domain name" },
+        "industry": { "type": "string", "description": "Industry or niche" },
+        "targetKeywords": { "type": "array", "description": "List of focus keywords" },
+        "targetRegions": { "type": "array", "description": "List of targeted geographic regions" },
+        "status": { "type": "string", "description": "Status (active, pending, paused)" },
+        "createdAt": { "type": "string", "description": "ISO timestamp created" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp updated" }
+      },
+      "required": ["id", "userId", "name", "url"]
+    },
+    "AeoRecord": {
+      "title": "AEO Record",
+      "description": "Saved AEO Analysis, opportunity scores, and generated questions",
+      "properties": {
+        "id": { "type": "string", "description": "Unique AEO record ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "domain": { "type": "string", "description": "Domain" },
+        "aeoOpportunityScore": { "type": "number", "description": "AEO opportunity score (0-100)" },
+        "dimensions": { "type": "object", "description": "Score breakdown across 10 dimensions" },
+        "questions": { "type": "array", "description": "List of generated AEO questions and suggested answers" },
+        "summary": { "type": "string", "description": "AI executive summary of AEO posture" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId"]
+    },
+    "GeoRecord": {
+      "title": "GEO Record",
+      "description": "Saved GEO Analysis, entity strength, content authority, brand clarity, citation readiness, and prioritized action list",
+      "properties": {
+        "id": { "type": "string", "description": "Unique GEO record ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "domain": { "type": "string", "description": "Domain" },
+        "geoScore": { "type": "number", "description": "Overall GEO score (0-100)" },
+        "sectionScores": { "type": "object", "description": "Section scores for Entity Strength, Content Authority, Citation Readiness, Brand Clarity, Topical Coverage" },
+        "pillars": { "type": "array", "description": "12 granular analysis pillars" },
+        "actionList": { "type": "array", "description": "Prioritized GEO action list with impact, effort, and compliance terms" },
+        "summary": { "type": "string", "description": "Executive GEO synthesis" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId"]
+    },
+    "SchemaAudit": {
+      "title": "Schema Audit Record",
+      "description": "Saved structured data audit, detected schemas, missing schema opportunities, errors, and pre-generated JSON-LD",
+      "properties": {
+        "id": { "type": "string", "description": "Unique schema audit ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "domain": { "type": "string", "description": "Domain" },
+        "url": { "type": "string", "description": "Website URL" },
+        "overallScore": { "type": "number", "description": "Schema health score (0-100)" },
+        "detectedSchemas": { "type": "array", "description": "List of detected on-page schemas" },
+        "missingSchemas": { "type": "array", "description": "List of missing schema opportunities" },
+        "schemaErrors": { "type": "array", "description": "Validation errors found in structured data" },
+        "recommendations": { "type": "array", "description": "Schema recommendations" },
+        "legitimateReviews": { "type": "object", "description": "Legitimate verified reviews data" },
+        "generatedSchemas": { "type": "object", "description": "Pre-generated valid JSON-LD schemas" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId"]
+    },
+    "SavedSchema": {
+      "title": "Saved Schema Item",
+      "description": "User generated and saved JSON-LD structured data snippets",
+      "properties": {
+        "id": { "type": "string", "description": "Unique saved schema item ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "domain": { "type": "string", "description": "Domain" },
+        "schemaType": { "type": "string", "description": "Schema type (Organization, FAQPage, etc.)" },
+        "title": { "type": "string", "description": "User custom title" },
+        "jsonLdContent": { "type": "string", "description": "Raw JSON-LD markup" },
+        "targetPageUrl": { "type": "string", "description": "Target page URL" },
+        "notes": { "type": "string", "description": "Notes or instructions" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "schemaType", "jsonLdContent"]
+    },
+    "SavedContent": {
+      "title": "Saved AI Content Piece",
+      "description": "Generated content pieces across 11 formats with SEO/AEO/GEO structure",
+      "properties": {
+        "id": { "type": "string", "description": "Unique saved content ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "domain": { "type": "string", "description": "Domain" },
+        "contentType": { "type": "string", "description": "Content type (blog, faq, service_page, etc.)" },
+        "title": { "type": "string", "description": "Title of content piece" },
+        "inputs": { "type": "object", "description": "Original generation inputs" },
+        "output": { "type": "object", "description": "Structured generated output (title, h1, outline, content, faqs, schema, internal links, CTA)" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "contentType", "title", "output"]
+    },
+    "CompetitorAudit": {
+      "title": "Competitor Analysis Report",
+      "description": "Side-by-side technical, AEO, GEO, schema, and content comparison with AI Gap Analysis across up to 5 competitor URLs",
+      "properties": {
+        "id": { "type": "string", "description": "Unique competitor report ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "yourUrl": { "type": "string", "description": "Your Website URL" },
+        "yourDomain": { "type": "string", "description": "Your Website Domain" },
+        "yourSiteData": { "type": "object", "description": "Crawled metrics for your website" },
+        "competitors": { "type": "array", "description": "Crawled metrics for up to 5 competitors" },
+        "gapAnalysis": { "type": "object", "description": "AI Competitive Gap Analysis (Strengths, Weaknesses, Content Gaps, AEO, GEO, Technical opportunities)" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "yourUrl", "yourSiteData", "competitors", "gapAnalysis"]
+    },
+    "SavedQuery": {
+      "title": "Saved AI & Search Query",
+      "description": "Generated AI and search queries across Informational, Commercial, Local, Comparison, and Transactional categories with AI monitoring settings",
+      "properties": {
+        "id": { "type": "string", "description": "Unique query ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "query": { "type": "string", "description": "The search or AI prompt query string" },
+        "category": { "type": "string", "description": "Query category (informational, commercial, local, comparison, transactional)" },
+        "intent": { "type": "string", "description": "Searcher intent description" },
+        "business": { "type": "string", "description": "Associated business name" },
+        "industry": { "type": "string", "description": "Associated industry" },
+        "location": { "type": "string", "description": "Target geographic location or city" },
+        "services": { "type": "array", "description": "Target services or products" },
+        "targetAudience": { "type": "string", "description": "Target audience persona" },
+        "aiPromptStyle": { "type": "string", "description": "AI prompt style / pattern" },
+        "potentialAeoCitation": { "type": "string", "description": "AEO citation recommendation" },
+        "estimatedDifficulty": { "type": "string", "description": "Difficulty estimate (low, medium, high)" },
+        "isMonitored": { "type": "boolean", "description": "Whether query is added to AI visibility monitoring" },
+        "monitoringFrequency": { "type": "string", "description": "Monitoring schedule (daily, weekly, monthly)" },
+        "monitoredEngines": { "type": "array", "description": "Target AI engines for monitoring" },
+        "notes": { "type": "string", "description": "User custom notes" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "query", "category"]
+    },
+    "MonitoringQuery": {
+      "title": "AI Visibility Monitoring Query",
+      "description": "Target prompts tracked across conversational and search AI platforms",
+      "properties": {
+        "id": { "type": "string", "description": "Unique monitoring query ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "query": { "type": "string", "description": "Query prompt text" },
+        "platforms": { "type": "array", "description": "Target platforms (ChatGPT, Gemini, Perplexity, Google AI search features)" },
+        "targetBrandName": { "type": "string", "description": "Brand name to detect" },
+        "targetDomain": { "type": "string", "description": "Domain to detect citations for" },
+        "competitorNames": { "type": "array", "description": "List of competitors to monitor" },
+        "frequency": { "type": "string", "description": "Monitoring schedule (daily, weekly, monthly)" },
+        "status": { "type": "string", "description": "Status (active, paused)" },
+        "tags": { "type": "array", "description": "Categorization tags" },
+        "lastRunAt": { "type": "string", "description": "Last audit run timestamp" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "query"]
+    },
+    "MonitoringObservation": {
+      "title": "AI Monitoring Observation Log",
+      "description": "Observed real-world response audit for a query on an AI platform",
+      "properties": {
+        "id": { "type": "string", "description": "Unique observation ID" },
+        "queryId": { "type": "string", "description": "Associated monitoring query ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "query": { "type": "string", "description": "Observed query prompt text" },
+        "platform": { "type": "string", "description": "Platform (ChatGPT, Gemini, Perplexity, Google AI search features)" },
+        "date": { "type": "string", "description": "Observation date (YYYY-MM-DD)" },
+        "observedResult": { "type": "string", "description": "Observed response text from the AI platform" },
+        "brandMentioned": { "type": "boolean", "description": "Whether brand name was mentioned in the result" },
+        "citationDetected": { "type": "boolean", "description": "Whether domain URL or footnote citation was detected" },
+        "position": { "type": "number", "description": "Ranking position in recommended list if available" },
+        "competitorsMentioned": { "type": "array", "description": "List of competitor brands mentioned in response" },
+        "notes": { "type": "string", "description": "User notes or observations" },
+        "sourceType": { "type": "string", "description": "Source of audit (manual_audit, live_provider, verified_import)" },
+        "citationUrls": { "type": "array", "description": "Detected reference URLs" },
+        "sentiment": { "type": "string", "description": "Brand sentiment (positive, neutral, negative)" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "query", "platform", "date", "brandMentioned", "citationDetected"]
+    },
+    "MonitoringProviderConfig": {
+      "title": "AI Monitoring Provider Configuration",
+      "description": "Settings and credentials for live AI monitoring providers",
+      "properties": {
+        "id": { "type": "string", "description": "Config ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "providerType": { "type": "string", "description": "Provider type (openai_chatgpt, gemini_grounding, perplexity_api, serpapi_google_ai, custom_webhook, none)" },
+        "isEnabled": { "type": "boolean", "description": "Whether provider integration is enabled" },
+        "providerStatus": { "type": "string", "description": "Status (unconfigured, connected, error)" },
+        "autoAuditSchedule": { "type": "string", "description": "Auto audit schedule (daily, weekly, manual_only)" },
+        "customEndpointUrl": { "type": "string", "description": "Webhook URL if custom" },
+        "lastSyncedAt": { "type": "string", "description": "Last sync timestamp" },
+        "statusMessage": { "type": "string", "description": "Status message" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "providerType"]
+    },
+    "VisibilityReport": {
+      "title": "AI Visibility Report",
+      "description": "Comprehensive monthly AI visibility diagnostic report with executive summary, 8-pillar scores, critical issues, opportunities, competitor analysis, completed actions, and next steps grounded in actual audit data",
+      "properties": {
+        "id": { "type": "string", "description": "Unique report ID" },
+        "websiteId": { "type": "string", "description": "Website ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "domain": { "type": "string", "description": "Domain name" },
+        "url": { "type": "string", "description": "Website URL" },
+        "month": { "type": "string", "description": "Reporting month identifier (e.g. 2026-08)" },
+        "monthLabel": { "type": "string", "description": "Human readable month label (e.g. August 2026)" },
+        "year": { "type": "number", "description": "Reporting year" },
+        "monthIndex": { "type": "number", "description": "Reporting month index 1-12" },
+        "overallScore": { "type": "number", "description": "Overall AI visibility score 0-100" },
+        "aeoScore": { "type": "number", "description": "AEO Score 0-100" },
+        "geoScore": { "type": "number", "description": "GEO Score 0-100" },
+        "seoScore": { "type": "number", "description": "SEO / Technical Score 0-100" },
+        "contentScore": { "type": "number", "description": "Content Score 0-100" },
+        "entityScore": { "type": "number", "description": "Entity Score 0-100" },
+        "schemaScore": { "type": "number", "description": "Schema Score 0-100" },
+        "localScore": { "type": "number", "description": "Local Score 0-100" },
+        "citationReadiness": { "type": "number", "description": "Citation Readiness Score 0-100" },
+        "executiveSummary": { "type": "string", "description": "Executive summary text" },
+        "criticalIssues": { "type": "array", "description": "List of critical issues" },
+        "opportunities": { "type": "array", "description": "List of high-impact opportunities" },
+        "competitorAnalysis": { "type": "object", "description": "Competitor analysis synthesis" },
+        "completedActions": { "type": "array", "description": "List of verified completed optimization actions" },
+        "recommendedNextSteps": { "type": "array", "description": "Prioritized roadmap of next steps" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "websiteId", "userId", "month", "overallScore", "executiveSummary"]
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Spark AI Visibility",
+  "description": "AI-powered AEO, GEO and SEO website visibility and search optimization platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
