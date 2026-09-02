@@ -8,14 +8,17 @@ import {
   SavedSchemaItem,
 } from "../types/index.ts";
 import { executeLiveWebsiteAudit } from "./auditCrawler.ts";
-import { GoogleGenAI } from "@google/genai";
+import { getGeminiClient, isGeminiKeyValid } from "./geminiService.ts";
 
 const getAiClient = () => {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "your_key" || apiKey.trim() === "") {
+  if (!isGeminiKeyValid()) {
     return null;
   }
-  return new GoogleGenAI({ apiKey });
+  try {
+    return getGeminiClient();
+  } catch {
+    return null;
+  }
 };
 
 const SUPPORTED_SCHEMAS: SupportedSchemaType[] = [

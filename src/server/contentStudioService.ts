@@ -1,12 +1,15 @@
-import { GoogleGenAI } from "@google/genai";
+import { getGeminiClient, isGeminiKeyValid } from "./geminiService.ts";
 import { ContentStudioInputs, GeneratedContentResult } from "../types/index.ts";
 
 const getAiClient = () => {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "your_key" || apiKey.trim() === "") {
+  if (!isGeminiKeyValid()) {
     return null;
   }
-  return new GoogleGenAI({ apiKey });
+  try {
+    return getGeminiClient();
+  } catch {
+    return null;
+  }
 };
 
 /**

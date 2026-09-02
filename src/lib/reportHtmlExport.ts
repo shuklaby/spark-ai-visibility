@@ -1,6 +1,9 @@
-import { AiVisibilityReport } from "../types";
+import { AiVisibilityReport, WhiteLabelSettings } from "../types";
 
-export function generateStandaloneReportHtml(report: AiVisibilityReport): string {
+export function generateStandaloneReportHtml(
+  report: AiVisibilityReport,
+  whiteLabel?: WhiteLabelSettings
+): string {
   const getScoreColor = (score: number) => {
     if (score >= 80) return "#10b981"; // green
     if (score >= 60) return "#f59e0b"; // amber
@@ -13,6 +16,12 @@ export function generateStandaloneReportHtml(report: AiVisibilityReport): string
     return "rgba(239, 68, 68, 0.1)";
   };
 
+  const primaryColor = whiteLabel?.brandColor || "#4f46e5";
+  const brandName = whiteLabel?.agencyName || "Spark AI Visibility";
+  const tagline = whiteLabel?.brandTagline || "Generative Engine Optimization & AI Search Readiness";
+  const footerDisclaimer = whiteLabel?.customFooterText || "This diagnostic report is generated based on verified stored audit data, crawler signals, and generative search observations.";
+  const hideSparkAttribution = whiteLabel?.hidePoweredBy || false;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,7 +30,7 @@ export function generateStandaloneReportHtml(report: AiVisibilityReport): string
   <title>AI Visibility Executive Report - ${report.domain} (${report.monthLabel})</title>
   <style>
     :root {
-      --primary: #4f46e5;
+      --primary: ${primaryColor};
       --primary-dark: #3730a3;
       --text-main: #0f172a;
       --text-muted: #64748b;
@@ -66,6 +75,19 @@ export function generateStandaloneReportHtml(report: AiVisibilityReport): string
       margin-bottom: 32px;
     }
 
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo-img {
+      height: 48px;
+      max-width: 160px;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
     .brand-title {
       font-size: 24px;
       font-weight: 800;
@@ -77,6 +99,12 @@ export function generateStandaloneReportHtml(report: AiVisibilityReport): string
       font-size: 14px;
       color: var(--text-muted);
       margin-top: 4px;
+    }
+
+    .agency-contact-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
     }
 
     .overall-badge {
@@ -291,9 +319,14 @@ export function generateStandaloneReportHtml(report: AiVisibilityReport): string
   <div class="report-container">
     <!-- Header -->
     <div class="report-header">
-      <div>
-        <div class="brand-title">Spark AI Visibility Diagnostic Report</div>
-        <div class="report-subtitle">Property: <strong>${report.domain}</strong> &bull; Period: <strong>${report.monthLabel}</strong> &bull; Generated: ${new Date(report.createdAt).toLocaleDateString()}</div>
+      <div class="brand-wrap">
+        ${whiteLabel?.logoUrl ? `<img src="${whiteLabel.logoUrl}" alt="${brandName}" class="brand-logo-img" />` : ""}
+        <div>
+          <div class="brand-title">${brandName}</div>
+          <div class="report-subtitle">${tagline}</div>
+          ${whiteLabel ? `<div class="agency-contact-meta">${whiteLabel.website} &bull; ${whiteLabel.email}</div>` : ""}
+          <div class="report-subtitle" style="margin-top: 6px;">Client Domain: <strong>${report.domain}</strong> &bull; Period: <strong>${report.monthLabel}</strong> &bull; Generated: ${new Date(report.createdAt).toLocaleDateString()}</div>
+        </div>
       </div>
       <div class="overall-badge">
         <div class="overall-number">${report.overallScore}/100</div>
@@ -519,7 +552,8 @@ export function generateStandaloneReportHtml(report: AiVisibilityReport): string
     `).join("")}
 
     <div class="footer-note">
-      This diagnostic report is generated based on verified stored audit data, crawler signals, and generative search observations from Spark AI Visibility SaaS. No synthetic statistics were fabricated.
+      ${footerDisclaimer}
+      ${!hideSparkAttribution ? `<div style="margin-top: 4px; font-size: 10px; color: #94a3b8;">Powered by Spark AI Visibility SaaS Platform</div>` : ""}
     </div>
   </div>
 

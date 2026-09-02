@@ -276,7 +276,16 @@ async function fetchAndParsePage(url: string, timeoutMs = 8000): Promise<PageCra
         const jsonContent = $(el).html()?.trim();
         if (!jsonContent) return;
         const parsed = JSON.parse(jsonContent);
-        rawJsonLd.push(parsed);
+
+        if (Array.isArray(parsed)) {
+          parsed.forEach((item) => {
+            if (item && typeof item === "object") {
+              rawJsonLd.push(item);
+            }
+          });
+        } else if (parsed && typeof parsed === "object") {
+          rawJsonLd.push(parsed);
+        }
 
         const extractTypes = (obj: any) => {
           if (!obj || typeof obj !== "object") return;

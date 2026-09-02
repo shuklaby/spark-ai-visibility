@@ -35,6 +35,11 @@ import {
   checkMonitoringProviderStatus,
   executeLiveQueryCheck,
 } from "./src/server/monitoringService.ts";
+import {
+  billingService,
+  SERVER_PLANS,
+  OPERATION_COSTS,
+} from "./src/server/billingService.ts";
 
 dotenv.config();
 
@@ -104,8 +109,26 @@ app.post("/api/gemini", async (req, res) => {
 app.post("/api/ai/audit", async (req, res) => {
   try {
     const { url, websiteId, userId, domain } = req.body;
+    const clientUserId = userId || (req.headers["x-user-id"] as string) || "anonymous";
 
-    if (!url) {
+    console.log(`[Server Audit API] Request received for URL: ${url || "N/A"} | UID: ${clientUserId} | WebsiteId: ${websiteId || "N/A"}`);
+
+    const userMetadata = {
+      plan: (req.headers["x-user-plan"] as string) || req.body.userPlan || req.body.plan || "free",
+      subscriptionStatus: (req.headers["x-subscription-status"] as string) || req.body.subscriptionStatus || "active",
+      renewalDate: (req.headers["x-renewal-date"] as string) || req.body.renewalDate,
+    };
+
+    const access = billingService.validateFeatureAccess(userMetadata, "free", "AI Website Audit");
+    if (!access.allowed) {
+      console.warn(`[Server Audit API] Access check rejected for UID: ${clientUserId}. Reason: ${access.reason}`);
+      return res.status(access.statusCode).json({
+        error: access.reason,
+        code: access.code,
+      });
+    }
+
+    if (!url || typeof url !== "string" || !url.trim()) {
       return res.status(400).json({
         error: "Website URL is required for audit",
         code: "INVALID_REQUEST",
@@ -113,16 +136,17 @@ app.post("/api/ai/audit", async (req, res) => {
     }
 
     const auditResult = await runWebsiteAudit({
-      url,
+      url: url.trim(),
       websiteId,
-      userId,
+      userId: clientUserId !== "anonymous" ? clientUserId : undefined,
       domain,
     });
 
+    console.log(`[Server Audit API] Audit completed successfully for URL: ${url} | Overall Score: ${auditResult.overallScore} | Status: 200`);
     return res.json(auditResult);
   } catch (error: any) {
     const parsed = parseGeminiError(error);
-    console.error("Website Audit Error:", error);
+    console.error("[Server Audit API] Error during website audit:", error?.message || error);
     return res.status(parsed.status).json({
       error: parsed.message,
       code: parsed.code,
@@ -351,6 +375,20 @@ app.post("/api/ai/content-studio/generate", async (req, res) => {
   try {
     const inputs = req.body;
 
+    const userMetadata = {
+      plan: (req.headers["x-user-plan"] as string) || inputs.userPlan || inputs.plan || "free",
+      subscriptionStatus: (req.headers["x-subscription-status"] as string) || inputs.subscriptionStatus || "active",
+      renewalDate: (req.headers["x-renewal-date"] as string) || inputs.renewalDate,
+    };
+
+    const access = billingService.validateFeatureAccess(userMetadata, "free", "AI Content Studio");
+    if (!access.allowed) {
+      return res.status(access.statusCode).json({
+        error: access.reason,
+        code: access.code,
+      });
+    }
+
     if (!inputs.topic) {
       return res.status(400).json({
         error: "Topic is required for content generation",
@@ -388,6 +426,20 @@ app.post("/api/competitors/analyze", async (req, res) => {
   try {
     const { yourUrl, competitorUrls, websiteId, userId } = req.body;
 
+    const userMetadata = {
+      plan: (req.headers["x-user-plan"] as string) || req.body.userPlan || req.body.plan || "free",
+      subscriptionStatus: (req.headers["x-subscription-status"] as string) || req.body.subscriptionStatus || "active",
+      renewalDate: (req.headers["x-renewal-date"] as string) || req.body.renewalDate,
+    };
+
+    const access = billingService.validateFeatureAccess(userMetadata, "growth", "Competitor AI Gap Analysis");
+    if (!access.allowed) {
+      return res.status(access.statusCode).json({
+        error: access.reason,
+        code: access.code,
+      });
+    }
+
     if (!yourUrl || typeof yourUrl !== "string") {
       return res.status(400).json({
         error: "Your website URL ('yourUrl') is required",
@@ -424,6 +476,20 @@ app.post("/api/competitors/analyze", async (req, res) => {
 app.post("/api/ai/queries/generate", async (req, res) => {
   try {
     const { business, industry, location, services, targetAudience, categories, queryCountPerCategory, additionalContext, websiteId, userId } = req.body;
+
+    const userMetadata = {
+      plan: (req.headers["x-user-plan"] as string) || req.body.userPlan || req.body.plan || "free",
+      subscriptionStatus: (req.headers["x-subscription-status"] as string) || req.body.subscriptionStatus || "active",
+      renewalDate: (req.headers["x-renewal-date"] as string) || req.body.renewalDate,
+    };
+
+    const access = billingService.validateFeatureAccess(userMetadata, "free", "AI Query Generation");
+    if (!access.allowed) {
+      return res.status(access.statusCode).json({
+        error: access.reason,
+        code: access.code,
+      });
+    }
 
     if (!business || !industry) {
       return res.status(400).json({
@@ -501,6 +567,196 @@ app.post("/api/monitoring/live-check", async (req, res) => {
       error: error.message || "Failed to execute live check",
     });
   }
+});
+
+// 17. Billing Configuration & Public Status
+app.get("/api/billing/config", (req, res) => {
+  res.json({
+    status: "ok",
+    keyId: billingService.getPublicKey(),
+    isLiveConfigured: billingService.isLiveConfigured(),
+    plans: SERVER_PLANS,
+    operationCosts: OPERATION_COSTS,
+  });
+});
+
+// 18. Create Razorpay Order
+app.post("/api/billing/create-order", async (req, res) => {
+  try {
+    const { planId, billingCycle, userId, userEmail, userName } = req.body;
+
+    if (!planId || !userId) {
+      return res.status(400).json({
+        error: "Missing required planId or userId",
+      });
+    }
+
+    const order = await billingService.createOrder({
+      planId: (planId as string).toLowerCase(),
+      billingCycle: billingCycle || "monthly",
+      userId,
+      userEmail: userEmail || "user@sparkvisibility.ai",
+      userName,
+    });
+
+    return res.json({
+      success: true,
+      order,
+    });
+  } catch (error: any) {
+    console.error("Create Order Error:", error);
+    return res.status(500).json({
+      error: error.message || "Failed to create payment order",
+    });
+  }
+});
+
+// 19. Verify Razorpay Payment (Server-Side Signature Validation)
+app.post("/api/billing/verify-payment", async (req, res) => {
+  try {
+    const { orderId, paymentId, signature, planId, userId, userEmail, billingCycle } = req.body;
+
+    if (!orderId || !paymentId || !signature || !planId || !userId) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required verification fields (orderId, paymentId, signature, planId, userId)",
+      });
+    }
+
+    const verification = billingService.verifyPaymentSignature({
+      orderId,
+      paymentId,
+      signature,
+      planId,
+      userId,
+      userEmail,
+      billingCycle,
+    });
+
+    if (!verification.verified) {
+      return res.status(400).json({
+        success: false,
+        error: verification.error || "Invalid Razorpay payment signature",
+      });
+    }
+
+    const targetPlan = SERVER_PLANS[planId.toLowerCase()] || SERVER_PLANS.starter;
+    const renewalDays = billingCycle === "annual" ? 365 : 30;
+    const renewalDate = new Date(Date.now() + renewalDays * 24 * 60 * 60 * 1000).toISOString();
+    const invoiceNumber = `INV-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    return res.json({
+      success: true,
+      verified: true,
+      plan: planId.toLowerCase(),
+      subscriptionStatus: "active",
+      creditsTotal: targetPlan.credits,
+      creditsRemaining: targetPlan.credits,
+      renewalDate,
+      invoiceNumber,
+      orderId,
+      paymentId,
+      message: `Successfully upgraded to ${targetPlan.name} plan with ${targetPlan.credits.toLocaleString()} AI credits.`,
+    });
+  } catch (error: any) {
+    console.error("Payment Verification Error:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message || "Payment verification failed",
+    });
+  }
+});
+
+// 20. Razorpay Webhook Handler
+app.post("/api/billing/webhook", async (req, res) => {
+  try {
+    const signature = req.headers["x-razorpay-signature"] as string;
+    const rawBody = JSON.stringify(req.body);
+
+    if (signature && !billingService.verifyWebhookSignature(rawBody, signature)) {
+      return res.status(400).json({ error: "Invalid webhook signature" });
+    }
+
+    const event = req.body.event;
+    const payload = req.body.payload;
+
+    console.log(`[Razorpay Webhook Received]: ${event}`);
+
+    // Map webhook event to subscription status
+    let subscriptionStatus = "active";
+    if (event === "subscription.cancelled" || event === "subscription.halted") {
+      subscriptionStatus = "cancelled";
+    } else if (event === "payment.failed" || event === "subscription.paused") {
+      subscriptionStatus = "payment_failed";
+    } else if (event === "subscription.expired") {
+      subscriptionStatus = "expired";
+    }
+
+    return res.json({
+      status: "received",
+      event,
+      subscriptionStatus,
+      processedAt: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    console.error("Webhook processing error:", error);
+    return res.status(500).json({ error: error.message || "Webhook processing error" });
+  }
+});
+
+// 21. Cancel Subscription
+app.post("/api/billing/cancel-subscription", async (req, res) => {
+  try {
+    const { userId, reason } = req.body;
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required" });
+    }
+
+    return res.json({
+      success: true,
+      subscriptionStatus: "cancelled",
+      message: "Subscription successfully cancelled. You will retain access until the end of your billing cycle.",
+      cancelledAt: new Date().toISOString(),
+      reason: reason || "User requested cancellation",
+    });
+  } catch (error: any) {
+    console.error("Cancel subscription error:", error);
+    return res.status(500).json({ error: error.message || "Failed to cancel subscription" });
+  }
+});
+
+// 22. Webhook Simulator (for developer & preview testing)
+app.post("/api/billing/simulate-webhook", async (req, res) => {
+  try {
+    const { status, plan, userId } = req.body;
+    const validStatuses = ["active", "cancelled", "expired", "payment_failed"];
+    const targetStatus = validStatuses.includes(status) ? status : "active";
+    const targetPlan = SERVER_PLANS[plan?.toLowerCase()] || SERVER_PLANS.growth;
+
+    return res.json({
+      success: true,
+      simulated: true,
+      event: `subscription.${targetStatus === "active" ? "activated" : targetStatus}`,
+      subscriptionStatus: targetStatus,
+      plan: plan || "growth",
+      creditsTotal: targetPlan.credits,
+      creditsRemaining: targetPlan.credits,
+      message: `Simulated subscription transition to '${targetStatus}' for ${targetPlan.name} plan.`,
+    });
+  } catch (error: any) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+// 23. AI Credit Check & Cost Enquiry
+app.post("/api/credits/check", (req, res) => {
+  const { operation } = req.body;
+  const cost = OPERATION_COSTS[operation] || 2;
+  return res.json({
+    operation: operation || "General AI task",
+    cost,
+    allCosts: OPERATION_COSTS,
+  });
 });
 
 // 6. Vite Middleware (Dev) / Static Serving (Production)

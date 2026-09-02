@@ -33,15 +33,21 @@ import { ReportViewModal } from "../../components/reports/ReportViewModal";
 import { ReportGeneratorModal } from "../../components/reports/ReportGeneratorModal";
 import { generateStandaloneReportHtml } from "../../lib/reportHtmlExport";
 import { compileAiVisibilityReport } from "../../lib/reportGenerator";
+import { InsufficientCreditsModal } from "../../components/modals/InsufficientCreditsModal";
+import { RazorpayCheckoutModal } from "../../components/modals/RazorpayCheckoutModal";
+import { useAgency } from "../../context/AgencyContext";
 
 export function ReportsPage({ onNavigate }: { onNavigate: (page: DashboardPage) => void }) {
   const { activeWebsite, audits } = useWebsites();
   const { user } = useAuth();
+  const { whiteLabelSettings, isAgencyPlan } = useAgency();
 
   const [reports, setReports] = useState<AiVisibilityReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeReportForView, setActiveReportForView] = useState<AiVisibilityReport | null>(null);
   const [showGeneratorModal, setShowGeneratorModal] = useState(false);
+  const [insufficientCreditsModal, setInsufficientCreditsModal] = useState(false);
+  const [checkoutModal, setCheckoutModal] = useState(false);
 
   // Aux state for full audit data synthesis
   const [aeoRecords, setAeoRecords] = useState<AeoRecord[]>([]);
@@ -127,7 +133,23 @@ export function ReportsPage({ onNavigate }: { onNavigate: (page: DashboardPage) 
   }, [activeWebsite?.id]);
 
   const handleSaveGeneratedReport = async (report: AiVisibilityReport) => {
+    if (!user) return;
     try {
+      // Deduct AI credits for Report generation (4 credits)
+      const creditRes = await dbService.deductCredits({
+        userId: user.uid,
+        operation: "Report generation",
+        creditsToDeduct: 4,
+        websiteId: activeWebsite?.id,
+        websiteDomain: activeWebsite?.domain || report.domain,
+        details: `Monthly visibility report generation for ${report.month}`,
+      });
+
+      if (!creditRes.success) {
+        setInsufficientCreditsModal(true);
+        return;
+      }
+
       await dbService.saveVisibilityReport(report);
       setReports((prev) => [report, ...prev.filter((r) => r.id !== report.id && r.month !== report.month)]);
       setActiveReportForView(report);
@@ -154,7 +176,10 @@ export function ReportsPage({ onNavigate }: { onNavigate: (page: DashboardPage) 
 
   const handleDownloadHtml = (report: AiVisibilityReport, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const htmlContent = generateStandaloneReportHtml(report);
+    const htmlContent = generateStandaloneReportHtml(
+      report,
+      isAgencyPlan ? whiteLabelSettings || undefined : undefined
+    );
     const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -496,6 +521,24 @@ export function ReportsPage({ onNavigate }: { onNavigate: (page: DashboardPage) 
           onClose={() => setActiveReportForView(null)}
         />
       )}
+
+      {/* Insufficient Credits Prompt */}
+      <InsufficientCreditsModal
+        isOpen={insufficientCreditsModal}
+        onClose={() => setInsufficientCreditsModal(false)}
+        onUpgradeClick={() => {
+          setInsufficientCreditsModal(false);
+          setCheckoutModal(true);
+        }}
+        operationName="Report generation"
+        requiredCredits={4}
+      />
+
+      {/* Upgrade Checkout Modal */}
+      <RazorpayCheckoutModal
+        isOpen={checkoutModal}
+        onClose={() => setCheckoutModal(false)}
+      />
     </div>
   );
 }

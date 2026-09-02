@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { PublicPage } from "../../types";
 import { useAuth } from "../../context/AuthContext";
-import { Mail, Lock, User, Sparkles, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Mail, Lock, User, Sparkles, ArrowRight, CheckCircle2, AlertCircle, LogIn } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Card } from "../../components/ui/Card";
@@ -17,30 +17,53 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string; showLoginPrompt?: boolean } | null>(null);
+
+  const parseRegisterError = (err: any) => {
+    const code = err?.code || "";
+    const msg = String(err?.message || "");
+
+    if (code === "auth/email-already-in-use" || msg.includes("auth/email-already-in-use")) {
+      return {
+        message: "An account with this email already exists. Would you like to log in instead?",
+        showLoginPrompt: true,
+      };
+    }
+    if (code === "auth/invalid-email" || msg.includes("auth/invalid-email")) {
+      return { message: "Please provide a valid email address.", showLoginPrompt: false };
+    }
+    if (code === "auth/weak-password" || msg.includes("auth/weak-password")) {
+      return { message: "Password must be at least 6 characters long.", showLoginPrompt: false };
+    }
+    if (code === "auth/popup-closed-by-user") {
+      return { message: "", showLoginPrompt: false };
+    }
+
+    const cleaned = msg.replace(/^Firebase:\s*Error\s*\(([^)]+)\)\.?/i, "$1").trim();
+    return { message: cleaned || "Failed to create account. Please try again.", showLoginPrompt: false };
+  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password || !name) {
-      setError("Please fill in all fields");
+      setError({ message: "Please fill in all required fields.", showLoginPrompt: false });
       return;
     }
     if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError({ message: "Password must be at least 6 characters.", showLoginPrompt: false });
       return;
     }
-    setError("");
+    setError(null);
     setLoading(true);
 
     try {
       await register(email, password, name);
       onNavigate("dashboard");
     } catch (err: any) {
-      console.error(err);
-      if (err.code === "auth/email-already-in-use") {
-        setError("An account with this email already exists. Please sign in.");
-      } else {
-        setError(err.message || "Failed to create account.");
+      console.error("Registration failed:", err);
+      const parsed = parseRegisterError(err);
+      if (parsed.message) {
+        setError(parsed);
       }
     } finally {
       setLoading(false);
@@ -48,15 +71,16 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
   };
 
   const handleGoogleSignIn = async () => {
-    setError("");
+    setError(null);
     setGoogleLoading(true);
     try {
       await signInWithGoogle();
       onNavigate("dashboard");
     } catch (err: any) {
-      console.error(err);
-      if (err.code !== "auth/popup-closed-by-user") {
-        setError(err.message || "Failed to authenticate with Google");
+      console.error("Google registration failed:", err);
+      const parsed = parseRegisterError(err);
+      if (parsed.message) {
+        setError(parsed);
       }
     } finally {
       setGoogleLoading(false);
@@ -82,8 +106,25 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
 
         <Card className="p-6 sm:p-8 space-y-5">
           {error && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-300 text-xs">
-              {error}
+            <div className="p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl text-rose-300 text-xs space-y-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{error.message}</span>
+              </div>
+              {error.showLoginPrompt && (
+                <div className="pt-1 flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="w-full text-xs text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/20"
+                    onClick={() => onNavigate("login")}
+                    icon={<LogIn className="w-3.5 h-3.5" />}
+                  >
+                    Go to Login Screen
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 

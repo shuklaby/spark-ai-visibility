@@ -6,7 +6,8 @@ export type PublicPage =
   | 'faq'
   | 'login'
   | 'register'
-  | 'forgot-password';
+  | 'forgot-password'
+  | 'admin-login';
 
 export type DashboardPage =
   | 'overview'
@@ -21,24 +22,152 @@ export type DashboardPage =
   | 'competitors'
   | 'ai-visibility'
   | 'reports'
+  | 'agency'
   | 'billing'
-  | 'settings';
+  | 'settings'
+  | 'admin';
+
+export type SubscriptionPlanType = 'free' | 'starter' | 'growth' | 'pro' | 'agency';
+
+export type SubscriptionStatus = 'active' | 'cancelled' | 'expired' | 'payment_failed' | 'trialing';
+
+export type CreditOperationType = 
+  | 'Website audit'
+  | 'FAQ generation'
+  | 'Content generation'
+  | 'Competitor analysis'
+  | 'Content optimization'
+  | 'Report generation'
+  | 'AI Query generation'
+  | 'Admin Credit Grant'
+  | 'Admin Credit Deduction'
+  | 'Admin Balance Adjustment'
+  | 'System Refund';
+
+export interface CreditTransaction {
+  id: string;
+  userId: string;
+  customerId?: string;
+  adminId?: string;
+  userEmail?: string;
+  websiteId?: string;
+  websiteDomain?: string;
+  operation: CreditOperationType | string;
+  type?: 'admin_added' | 'admin_removed' | 'usage' | 'subscription_allocated';
+  amount?: number;
+  creditsUsed: number;
+  remainingCredits: number;
+  reason?: string;
+  timestamp: string;
+  createdAt?: string;
+  details?: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  userId: string;
+  orderId: string;
+  paymentId: string;
+  subscriptionId?: string;
+  customerId?: string;
+  amount: number; // in INR
+  currency: string; // 'INR'
+  plan: SubscriptionPlanType;
+  billingCycle: 'monthly' | 'annual';
+  status: 'paid' | 'failed' | 'refunded' | 'pending';
+  invoiceNumber: string;
+  receiptUrl?: string;
+  createdAt: string;
+}
 
 export interface UserProfile {
   uid: string;
   email: string;
   displayName: string;
   photoURL?: string;
-  plan: 'starter' | 'pro' | 'enterprise';
-  role?: string;
+  plan: SubscriptionPlanType;
+  subscriptionStatus?: SubscriptionStatus;
+  subscriptionId?: string;
+  customerId?: string;
+  renewalDate?: string;
+  creditsTotal: number;
+  creditsUsed: number;
+  creditsRemaining: number;
+  monthlyCreditsAllocatedAt?: string;
+  role?: 'admin' | 'user' | 'agency_owner' | 'member';
+  isAdmin?: boolean;
+  isSuspended?: boolean;
+  suspendedReason?: string;
+  suspendedAt?: string;
   createdAt: string;
   updatedAt?: string;
+  lastLoginAt?: string;
   company?: string;
+}
+
+export interface AdminSystemError {
+  id: string;
+  service: string; // e.g. 'Gemini AI Engine', 'Crawl Scraper', 'Schema Graph API', 'Auth Service', 'Billing Webhook'
+  message: string;
+  stackTrace?: string;
+  endpoint?: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  status: 'open' | 'investigating' | 'resolved';
+  occurrences: number;
+  userEmail?: string;
+  websiteDomain?: string;
+  resolutionNotes?: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminLead {
+  id: string;
+  name: string;
+  email: string;
+  company?: string;
+  domain?: string;
+  phone?: string;
+  source: 'Homepage Scan' | 'Free Audit Demo' | 'Contact Form' | 'Agency Application' | 'Enterprise Inquiry' | 'Manual Referral';
+  status: 'new' | 'contacted' | 'qualified' | 'proposal_sent' | 'converted' | 'lost';
+  score: number; // 0-100 lead quality
+  estimatedBudget?: string;
+  notes?: string;
+  assignedTo?: string;
+  convertedUserId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminAiUsageStats {
+  totalRequests: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+  modelBreakdown: {
+    model: string;
+    requests: number;
+    tokens: number;
+    cost: number;
+  }[];
+  operationBreakdown: {
+    operation: string;
+    count: number;
+    creditsBurned: number;
+  }[];
+  dailyTrends: {
+    date: string;
+    requests: number;
+    tokens: number;
+    credits: number;
+  }[];
 }
 
 export interface Website {
   id: string;
   userId: string;
+  ownerId?: string;
   name: string;
   url: string;
   domain: string;
@@ -136,6 +265,7 @@ export interface AuditResult {
   id: string;
   websiteId: string;
   userId: string;
+  ownerId?: string;
   url: string;
   domain: string;
   createdAt: string;
@@ -912,6 +1042,105 @@ export interface AiVisibilityReport {
   recommendedNextSteps: ReportNextStep[];
   
   status?: 'generated' | 'draft' | 'archived';
+}
+
+// Agency Dashboard & Multi-Tenant Types
+export type AgencyRole = 'Owner' | 'Admin' | 'Editor' | 'Viewer';
+
+export interface Agency {
+  id: string;
+  ownerId: string;
+  name: string;
+  logoUrl?: string;
+  website?: string;
+  email?: string;
+  brandTagline?: string;
+  brandColor?: string;
+  accentColor?: string;
+  customFooterText?: string;
+  hidePoweredBy?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgencyClient {
+  id: string;
+  agencyId: string;
+  userId: string;
+  name: string;
+  companyName: string;
+  email: string;
+  phone?: string;
+  website?: string;
+  industry?: string;
+  status: 'active' | 'pending' | 'archived';
+  monthlyCreditLimit: number;
+  creditsUsedThisMonth: number;
+  assignedMemberIds: string[];
+  notes?: string;
+  logoUrl?: string;
+  websiteIds?: string[];
+  activeProjectsCount?: number;
+  lastAuditScore?: number;
+  lastAuditDate?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgencyProject {
+  id: string;
+  agencyId: string;
+  clientId: string;
+  clientName?: string;
+  userId: string;
+  name: string;
+  description?: string;
+  websiteId?: string;
+  websiteUrl?: string;
+  websiteDomain?: string;
+  status: 'active' | 'in_progress' | 'review' | 'completed' | 'on_hold';
+  priority?: 'High' | 'Medium' | 'Low';
+  targetKeywords?: string[];
+  assignedMemberIds?: string[];
+  tasksTotal?: number;
+  tasksCompleted?: number;
+  dueDate?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgencyMember {
+  id: string;
+  agencyId: string;
+  userId?: string;
+  email: string;
+  name: string;
+  role: AgencyRole;
+  status: 'active' | 'invited' | 'disabled';
+  avatarUrl?: string;
+  creditsUsed?: number;
+  assignedClientIds?: string[];
+  joinedAt: string;
+  invitedBy?: string;
+  lastActiveAt?: string;
+}
+
+export interface WhiteLabelSettings {
+  id?: string;
+  agencyId: string;
+  userId: string;
+  agencyName: string;
+  logoUrl: string;
+  website: string;
+  email: string;
+  brandTagline: string;
+  brandColor: string;
+  accentColor?: string;
+  customFooterText: string;
+  hidePoweredBy: boolean;
+  isAgencyPlanOnly: boolean;
+  customDomain?: string;
+  updatedAt: string;
 }
 
 

@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import { validateAndNormalizeUrl } from "./auditCrawler.ts";
-import { getGeminiClient } from "./geminiService.ts";
+import { getGeminiClient, isGeminiKeyValid } from "./geminiService.ts";
 import type {
   CompetitorSiteData,
   AiCompetitiveGapAnalysis,
@@ -602,6 +602,10 @@ export async function generateCompetitiveGapAnalysis(
 ): Promise<AiCompetitiveGapAnalysis> {
   const accessibleCompetitors = competitors.filter((c) => c.isAccessible);
   const blockedCompetitors = competitors.filter((c) => !c.isAccessible);
+
+  if (!isGeminiKeyValid()) {
+    return generateDeterministicGapAnalysis(yourSite, competitors);
+  }
 
   try {
     const ai = getGeminiClient();

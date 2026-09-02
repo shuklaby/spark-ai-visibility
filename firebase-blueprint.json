@@ -8,11 +8,57 @@
         "email": { "type": "string", "description": "User email address" },
         "displayName": { "type": "string", "description": "User display name" },
         "photoURL": { "type": "string", "description": "Avatar image URL" },
-        "plan": { "type": "string", "description": "Subscription plan (free, pro, enterprise)" },
+        "plan": { "type": "string", "description": "Subscription plan (free, starter, growth, pro, agency)" },
+        "subscriptionStatus": { "type": "string", "description": "Subscription status (active, cancelled, expired, payment_failed, trialing)" },
+        "subscriptionId": { "type": "string", "description": "Razorpay subscription or order ID" },
+        "customerId": { "type": "string", "description": "Razorpay customer ID" },
+        "renewalDate": { "type": "string", "description": "ISO timestamp of next renewal / billing date" },
+        "creditsTotal": { "type": "number", "description": "Total monthly credit allocation based on plan" },
+        "creditsUsed": { "type": "number", "description": "Total credits used this billing cycle" },
+        "creditsRemaining": { "type": "number", "description": "Current available remaining AI credits" },
+        "monthlyCreditsAllocatedAt": { "type": "string", "description": "ISO timestamp when credits were refreshed" },
         "createdAt": { "type": "string", "description": "ISO timestamp of account creation" },
         "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
       },
       "required": ["uid", "email"]
+    },
+    "CreditTransaction": {
+      "title": "AI Credit Transaction Log",
+      "description": "Log of AI operations and credit usage per user and project",
+      "properties": {
+        "id": { "type": "string", "description": "Unique transaction ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "userEmail": { "type": "string", "description": "User email address" },
+        "websiteId": { "type": "string", "description": "Website / Project ID" },
+        "websiteDomain": { "type": "string", "description": "Target website domain" },
+        "operation": { "type": "string", "description": "Operation name (Website audit, FAQ generation, Content generation, Competitor analysis, Content optimization, Report generation)" },
+        "creditsUsed": { "type": "number", "description": "Amount of credits deducted" },
+        "remainingCredits": { "type": "number", "description": "Remaining credits balance after transaction" },
+        "timestamp": { "type": "string", "description": "ISO timestamp of operation" },
+        "details": { "type": "string", "description": "Additional context or parameters" }
+      },
+      "required": ["id", "userId", "operation", "creditsUsed", "remainingCredits", "timestamp"]
+    },
+    "PaymentRecord": {
+      "title": "Subscription Payment Record",
+      "description": "Verified server-side billing transaction and invoice log",
+      "properties": {
+        "id": { "type": "string", "description": "Unique payment record ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "orderId": { "type": "string", "description": "Razorpay order ID" },
+        "paymentId": { "type": "string", "description": "Razorpay payment ID" },
+        "subscriptionId": { "type": "string", "description": "Razorpay subscription ID" },
+        "customerId": { "type": "string", "description": "Razorpay customer ID" },
+        "amount": { "type": "number", "description": "Amount charged in INR" },
+        "currency": { "type": "string", "description": "Currency code (INR)" },
+        "plan": { "type": "string", "description": "Plan purchased (free, starter, growth, pro, agency)" },
+        "billingCycle": { "type": "string", "description": "Billing cadence (monthly, annual)" },
+        "status": { "type": "string", "description": "Payment status (paid, failed, refunded, pending)" },
+        "invoiceNumber": { "type": "string", "description": "Generated invoice reference" },
+        "receiptUrl": { "type": "string", "description": "Receipt or payment URL" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of payment" }
+      },
+      "required": ["id", "userId", "orderId", "amount", "plan", "status", "invoiceNumber", "createdAt"]
     },
     "Website": {
       "title": "Website / Project",
@@ -264,6 +310,152 @@
         "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
       },
       "required": ["id", "websiteId", "userId", "month", "overallScore", "executiveSummary"]
+    },
+    "Agency": {
+      "title": "Agency Organization",
+      "description": "Multi-tenant agency workspace with branding and client management",
+      "properties": {
+        "id": { "type": "string", "description": "Unique agency ID" },
+        "ownerId": { "type": "string", "description": "User ID of the agency owner" },
+        "name": { "type": "string", "description": "Agency name" },
+        "logoUrl": { "type": "string", "description": "Logo URL" },
+        "website": { "type": "string", "description": "Agency website" },
+        "email": { "type": "string", "description": "Agency contact email" },
+        "brandTagline": { "type": "string", "description": "Agency brand slogan / tagline" },
+        "brandColor": { "type": "string", "description": "Primary brand color hex code" },
+        "accentColor": { "type": "string", "description": "Accent brand color hex code" },
+        "customFooterText": { "type": "string", "description": "Custom disclaimer and report footer" },
+        "hidePoweredBy": { "type": "boolean", "description": "Whether to hide Powered by Spark AI attribution" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "ownerId", "name"]
+    },
+    "AgencyClient": {
+      "title": "Agency Client Account",
+      "description": "Managed client account with associated domains, credit quotas, and projects",
+      "properties": {
+        "id": { "type": "string", "description": "Unique client ID" },
+        "agencyId": { "type": "string", "description": "Associated Agency ID" },
+        "userId": { "type": "string", "description": "Creator User ID" },
+        "name": { "type": "string", "description": "Contact or client name" },
+        "companyName": { "type": "string", "description": "Client company name" },
+        "email": { "type": "string", "description": "Client primary email" },
+        "phone": { "type": "string", "description": "Client phone number" },
+        "website": { "type": "string", "description": "Client main website URL" },
+        "industry": { "type": "string", "description": "Client industry/niche" },
+        "status": { "type": "string", "description": "Status (active, pending, archived)" },
+        "monthlyCreditLimit": { "type": "number", "description": "Allocated monthly AI credits" },
+        "creditsUsedThisMonth": { "type": "number", "description": "Credits consumed by this client this month" },
+        "assignedMemberIds": { "type": "array", "description": "Team member IDs assigned to client" },
+        "notes": { "type": "string", "description": "Internal agency notes" },
+        "logoUrl": { "type": "string", "description": "Client logo URL" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "agencyId", "userId", "name", "companyName", "email"]
+    },
+    "AgencyProject": {
+      "title": "Agency Client Project",
+      "description": "Active optimization project or campaign for an agency client",
+      "properties": {
+        "id": { "type": "string", "description": "Unique project ID" },
+        "agencyId": { "type": "string", "description": "Agency ID" },
+        "clientId": { "type": "string", "description": "Client ID" },
+        "userId": { "type": "string", "description": "Creator User ID" },
+        "name": { "type": "string", "description": "Project title" },
+        "description": { "type": "string", "description": "Project scope or summary" },
+        "websiteId": { "type": "string", "description": "Associated website ID" },
+        "websiteUrl": { "type": "string", "description": "Website URL" },
+        "status": { "type": "string", "description": "Status (active, in_progress, review, completed, on_hold)" },
+        "priority": { "type": "string", "description": "Priority (High, Medium, Low)" },
+        "targetKeywords": { "type": "array", "description": "Target query list" },
+        "assignedMemberIds": { "type": "array", "description": "Assigned team member IDs" },
+        "dueDate": { "type": "string", "description": "Target completion date" },
+        "createdAt": { "type": "string", "description": "Created ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated ISO timestamp" }
+      },
+      "required": ["id", "agencyId", "clientId", "userId", "name", "status"]
+    },
+    "AgencyMember": {
+      "title": "Agency Team Member",
+      "description": "Collaborator account with assigned role (Owner, Admin, Editor, Viewer)",
+      "properties": {
+        "id": { "type": "string", "description": "Unique member ID" },
+        "agencyId": { "type": "string", "description": "Agency ID" },
+        "userId": { "type": "string", "description": "Linked user UID" },
+        "email": { "type": "string", "description": "Member email" },
+        "name": { "type": "string", "description": "Member display name" },
+        "role": { "type": "string", "description": "Role (Owner, Admin, Editor, Viewer)" },
+        "status": { "type": "string", "description": "Status (active, invited, disabled)" },
+        "avatarUrl": { "type": "string", "description": "Avatar URL" },
+        "creditsUsed": { "type": "number", "description": "AI credits consumed by this member" },
+        "joinedAt": { "type": "string", "description": "Join timestamp" },
+        "invitedBy": { "type": "string", "description": "Inviter email or UID" },
+        "lastActiveAt": { "type": "string", "description": "Last activity timestamp" }
+      },
+      "required": ["id", "agencyId", "email", "name", "role", "status"]
+    },
+    "WhiteLabelSettings": {
+      "title": "White Label Report Settings",
+      "description": "Branding configuration for white-labeled client reports",
+      "properties": {
+        "id": { "type": "string", "description": "Settings ID" },
+        "agencyId": { "type": "string", "description": "Agency ID" },
+        "userId": { "type": "string", "description": "Owner User ID" },
+        "agencyName": { "type": "string", "description": "Agency brand name" },
+        "logoUrl": { "type": "string", "description": "Logo URL" },
+        "website": { "type": "string", "description": "Agency website" },
+        "email": { "type": "string", "description": "Agency email" },
+        "brandTagline": { "type": "string", "description": "Brand tagline" },
+        "brandColor": { "type": "string", "description": "Brand primary hex color" },
+        "accentColor": { "type": "string", "description": "Brand accent hex color" },
+        "customFooterText": { "type": "string", "description": "Custom footer text" },
+        "hidePoweredBy": { "type": "boolean", "description": "Hide powered by attribution" },
+        "isAgencyPlanOnly": { "type": "boolean", "description": "Whether enabled on Agency plan" },
+        "updatedAt": { "type": "string", "description": "Updated timestamp" }
+      },
+      "required": ["agencyId", "userId", "agencyName", "logoUrl", "website", "email"]
+    },
+    "SystemError": {
+      "title": "Admin System Error Log",
+      "description": "Diagnostics, API rate limits, scraper issues, and error tracking",
+      "properties": {
+        "id": { "type": "string", "description": "Unique error ID" },
+        "service": { "type": "string", "description": "Service name" },
+        "message": { "type": "string", "description": "Error message" },
+        "stackTrace": { "type": "string", "description": "Stack trace" },
+        "severity": { "type": "string", "description": "Severity (low, medium, high, critical)" },
+        "status": { "type": "string", "description": "Status (open, investigating, resolved)" },
+        "occurrences": { "type": "number", "description": "Occurrence count" },
+        "userEmail": { "type": "string", "description": "User email context" },
+        "websiteDomain": { "type": "string", "description": "Website domain context" },
+        "endpoint": { "type": "string", "description": "API route or component" },
+        "resolutionNotes": { "type": "string", "description": "Admin notes" },
+        "createdAt": { "type": "string", "description": "Created timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated timestamp" }
+      },
+      "required": ["id", "service", "message", "severity", "status"]
+    },
+    "Lead": {
+      "title": "Admin Sales & Inbound Lead",
+      "description": "Inbound leads, demo requests, contact inquiries, and agency applicants",
+      "properties": {
+        "id": { "type": "string", "description": "Unique lead ID" },
+        "name": { "type": "string", "description": "Lead full name" },
+        "email": { "type": "string", "description": "Lead contact email" },
+        "company": { "type": "string", "description": "Company name" },
+        "domain": { "type": "string", "description": "Target website domain" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "source": { "type": "string", "description": "Lead source" },
+        "status": { "type": "string", "description": "Status (new, contacted, qualified, proposal_sent, converted, lost)" },
+        "score": { "type": "number", "description": "Lead score 0-100" },
+        "estimatedBudget": { "type": "string", "description": "Budget tier" },
+        "notes": { "type": "string", "description": "Admin sales notes" },
+        "createdAt": { "type": "string", "description": "Created timestamp" },
+        "updatedAt": { "type": "string", "description": "Updated timestamp" }
+      },
+      "required": ["id", "name", "email", "source", "status"]
     }
   },
   "firestore": {

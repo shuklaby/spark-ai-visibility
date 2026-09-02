@@ -14,6 +14,7 @@ import { FaqPage } from "./pages/public/FaqPage";
 import { LoginPage } from "./pages/public/LoginPage";
 import { RegisterPage } from "./pages/public/RegisterPage";
 import { ForgotPasswordPage } from "./pages/public/ForgotPasswordPage";
+import { AdminLoginPage } from "./pages/public/AdminLoginPage";
 
 // Dashboard Pages
 import { DashboardLayout } from "./components/layout/DashboardLayout";
@@ -29,38 +30,90 @@ import { SchemaPage } from "./pages/dashboard/SchemaPage";
 import { CompetitorsPage } from "./pages/dashboard/CompetitorsPage";
 import { AiVisibilityPage } from "./pages/dashboard/AiVisibilityPage";
 import { ReportsPage } from "./pages/dashboard/ReportsPage";
+import { AgencyDashboardPage } from "./pages/dashboard/AgencyDashboardPage";
+import { AdminDashboardPage } from "./pages/dashboard/AdminDashboardPage";
 import { BillingPage } from "./pages/dashboard/BillingPage";
 import { SettingsPage } from "./pages/dashboard/SettingsPage";
+import { AgencyProvider } from "./context/AgencyContext";
 
 function AppContent() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, isAdmin, loading: authLoading } = useAuth();
   const [publicPage, setPublicPage] = useState<PublicPage>("home");
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>("overview");
   const [viewMode, setViewMode] = useState<"public" | "dashboard">("public");
 
+  // URL path synchronization for /admin/login and /admin/dashboard
+  useEffect(() => {
+    const handleUrlRoute = () => {
+      const path = window.location.pathname.toLowerCase();
+      const hash = window.location.hash.toLowerCase();
+
+      if (path === "/admin/login" || hash === "#/admin/login") {
+        setViewMode("public");
+        setPublicPage("admin-login");
+      } else if (path === "/admin/dashboard" || path === "/admin" || hash === "#/admin/dashboard" || hash === "#/admin") {
+        setViewMode("dashboard");
+        setDashboardPage("admin");
+      }
+    };
+
+    handleUrlRoute();
+    window.addEventListener("popstate", handleUrlRoute);
+    return () => window.removeEventListener("popstate", handleUrlRoute);
+  }, []);
+
   // Sync viewMode when auth state changes
   useEffect(() => {
-    if (user && viewMode === "public" && (publicPage === "login" || publicPage === "register")) {
-      setViewMode("dashboard");
+    if (user && viewMode === "public") {
+      if (publicPage === "login" || publicPage === "register") {
+        setViewMode("dashboard");
+      } else if (publicPage === "admin-login" && isAdmin) {
+        setViewMode("dashboard");
+        setDashboardPage("admin");
+      }
     }
-  }, [user, publicPage, viewMode]);
+  }, [user, isAdmin, publicPage, viewMode]);
 
   const handleNavigatePublic = (page: PublicPage | "dashboard") => {
     if (page === "dashboard") {
       if (user) {
         setViewMode("dashboard");
+        if (dashboardPage === "admin") {
+          window.history.pushState(null, "", "/admin/dashboard");
+        } else {
+          window.history.pushState(null, "", "/");
+        }
       } else {
         setPublicPage("login");
+        window.history.pushState(null, "", "/");
       }
+    } else if (page === "admin-login") {
+      setViewMode("public");
+      setPublicPage("admin-login");
+      window.history.pushState(null, "", "/admin/login");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       setViewMode("public");
       setPublicPage(page);
+      window.history.pushState(null, "", "/");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const handleNavigateDashboard = (page: DashboardPage) => {
     setDashboardPage(page);
+    if (page === "admin") {
+      window.history.pushState(null, "", "/admin/dashboard");
+    } else {
+      window.history.pushState(null, "", "/");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleNavigateAdminDashboard = () => {
+    setViewMode("dashboard");
+    setDashboardPage("admin");
+    window.history.pushState(null, "", "/admin/dashboard");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -86,8 +139,27 @@ function AppContent() {
 
   // If in Dashboard View
   if (viewMode === "dashboard") {
-    // If not authenticated, prompt login
+    // If not authenticated, prompt appropriate login (admin login if requesting admin page, else customer login)
     if (!user) {
+      if (dashboardPage === "admin") {
+        return (
+          <div className="min-h-screen bg-slate-950 flex flex-col text-slate-100">
+            <Navbar
+              currentPage="admin-login"
+              onNavigate={handleNavigatePublic}
+              onOpenDashboard={() => handleNavigatePublic("dashboard")}
+            />
+            <div className="flex-1">
+              <AdminLoginPage
+                onNavigatePublic={handleNavigatePublic}
+                onNavigateAdminDashboard={handleNavigateAdminDashboard}
+              />
+            </div>
+            <Footer onNavigate={handleNavigatePublic} />
+          </div>
+        );
+      }
+
       return (
         <div className="min-h-screen bg-slate-950 flex flex-col text-slate-100">
           <Navbar
@@ -121,6 +193,8 @@ function AppContent() {
         {dashboardPage === "competitors" && <CompetitorsPage onNavigate={handleNavigateDashboard} />}
         {dashboardPage === "ai-visibility" && <AiVisibilityPage onNavigate={handleNavigateDashboard} />}
         {dashboardPage === "reports" && <ReportsPage onNavigate={handleNavigateDashboard} />}
+        {dashboardPage === "agency" && <AgencyDashboardPage onNavigate={handleNavigateDashboard} />}
+        {dashboardPage === "admin" && <AdminDashboardPage />}
         {dashboardPage === "billing" && <BillingPage onNavigate={handleNavigateDashboard} />}
         {dashboardPage === "settings" && <SettingsPage onNavigate={handleNavigateDashboard} />}
       </DashboardLayout>
@@ -156,6 +230,12 @@ function AppContent() {
         {publicPage === "login" && <LoginPage onNavigate={handleNavigatePublic} />}
         {publicPage === "register" && <RegisterPage onNavigate={handleNavigatePublic} />}
         {publicPage === "forgot-password" && <ForgotPasswordPage onNavigate={handleNavigatePublic} />}
+        {publicPage === "admin-login" && (
+          <AdminLoginPage
+            onNavigatePublic={handleNavigatePublic}
+            onNavigateAdminDashboard={handleNavigateAdminDashboard}
+          />
+        )}
       </main>
 
       <Footer onNavigate={handleNavigatePublic} />
@@ -167,7 +247,9 @@ export default function App() {
   return (
     <AuthProvider>
       <WebsiteProvider>
-        <AppContent />
+        <AgencyProvider>
+          <AppContent />
+        </AgencyProvider>
       </WebsiteProvider>
     </AuthProvider>
   );

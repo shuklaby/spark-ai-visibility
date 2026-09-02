@@ -26,7 +26,9 @@ import {
   Zap,
   ArrowLeft,
   Check,
-  ShieldAlert
+  ShieldAlert,
+  ShieldCheck,
+  Building2
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -48,7 +50,7 @@ export function DashboardLayout({
   onExitToPublic,
   children,
 }: DashboardLayoutProps) {
-  const { user, profile, logout } = useAuth();
+  const { user, profile, isAdmin, logout } = useAuth();
   const { websites, activeWebsite, setActiveWebsiteId, runAudit } = useWebsites();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAddWebsiteModalOpen, setIsAddWebsiteModalOpen] = useState(false);
@@ -79,10 +81,12 @@ export function DashboardLayout({
     { id: "competitors", label: "Competitors", icon: <Users className="w-4 h-4" />, section: "Intelligence" },
     { id: "ai-visibility", label: "AI Visibility", icon: <Eye className="w-4 h-4" />, section: "Intelligence" },
     { id: "reports", label: "Reports", icon: <FileText className="w-4 h-4" />, section: "Intelligence" },
+    { id: "agency", label: "Agency Dashboard", icon: <Building2 className="w-4 h-4" />, badge: "Agency", section: "Intelligence" },
 
     // Account
     { id: "billing", label: "Billing & Plans", icon: <CreditCard className="w-4 h-4" />, section: "Account" },
     { id: "settings", label: "Settings", icon: <Settings className="w-4 h-4" />, section: "Account" },
+    ...(isAdmin ? [{ id: "admin" as DashboardPage, label: "Admin Panel", icon: <ShieldCheck className="w-4 h-4 text-amber-400" />, badge: "Admin", section: "Account" as const }] : []),
   ];
 
   const handleTriggerQuickAudit = async () => {
@@ -92,10 +96,10 @@ export function DashboardLayout({
     }
     setIsAuditing(true);
     try {
-      await runAudit(activeWebsite.id);
+      await runAudit(activeWebsite.id, activeWebsite.url);
       onNavigate("audit");
     } catch (e) {
-      console.error(e);
+      console.error("[DashboardLayout] Quick audit error:", e);
     } finally {
       setIsAuditing(false);
     }
@@ -279,6 +283,54 @@ export function DashboardLayout({
           })}
         </nav>
 
+        {/* AI Credits Sidebar Block */}
+        <div className="p-4 border-t border-white/5 bg-[#0A0A0B]">
+          <div
+            onClick={() => onNavigate("billing")}
+            className="p-3 rounded-xl bg-white/[0.03] border border-white/10 hover:border-indigo-500/40 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="p-1 rounded-lg bg-indigo-500/10 text-indigo-400">
+                  <Zap className="w-3.5 h-3.5 fill-indigo-400/20" />
+                </div>
+                <span className="text-xs font-bold text-white tracking-wide">AI Credits</span>
+              </div>
+              <span className="text-[10px] font-bold text-indigo-400 group-hover:text-indigo-300">
+                Upgrade
+              </span>
+            </div>
+
+            <div className="mt-2 flex items-baseline justify-between">
+              <span className="text-sm font-extrabold text-white">
+                {profile?.creditsRemaining !== undefined ? profile.creditsRemaining.toLocaleString() : (profile?.creditsTotal || 10).toLocaleString()}
+              </span>
+              <span className="text-[11px] text-slate-400">
+                / {(profile?.creditsTotal || 10).toLocaleString()} remaining
+              </span>
+            </div>
+
+            <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-1.5">
+              <div
+                className="h-full bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full transition-all duration-500"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.max(
+                      0,
+                      Math.round(
+                        ((profile?.creditsRemaining !== undefined ? profile.creditsRemaining : (profile?.creditsTotal || 10)) /
+                          (profile?.creditsTotal || 10)) *
+                          100
+                      )
+                    )
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
         {/* User Account Footer */}
         <div className="p-4 border-t border-white/5 bg-[#0A0A0B]">
           <div className="flex items-center justify-between p-2 bg-white/5 rounded-lg border border-white/10">
@@ -329,14 +381,34 @@ export function DashboardLayout({
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {/* Prominent Header AI Credits Pill */}
+            <div
+              onClick={() => onNavigate("billing")}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-indigo-500/40 hover:bg-white/[0.06] transition-all cursor-pointer"
+              title="Click to view AI credit usage or upgrade"
+            >
+              <div className="p-1 rounded-md bg-indigo-500/10 text-indigo-400">
+                <Zap className="w-3.5 h-3.5 fill-indigo-400/20" />
+              </div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                <span className="hidden sm:inline text-slate-400 font-normal">AI Credits:</span>
+                <span className="text-white">
+                  {profile?.creditsRemaining !== undefined ? profile.creditsRemaining.toLocaleString() : (profile?.creditsTotal || 10).toLocaleString()}
+                </span>
+                <span className="text-slate-400 font-normal">
+                  / {(profile?.creditsTotal || 10).toLocaleString()} remaining
+                </span>
+              </div>
+            </div>
+
             <button
               id="view-public-site-btn"
               onClick={() => {
                 if (onExitToPublic) onExitToPublic();
                 else if (onNavigatePublic) onNavigatePublic("home");
               }}
-              className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+              className="hidden md:flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Public Site</span>
@@ -356,6 +428,21 @@ export function DashboardLayout({
         </header>
 
         {/* Page Content Rendered Here */}
+        {profile?.isSuspended && (
+          <div className="mx-6 lg:mx-8 mt-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
+              <div>
+                <span className="font-bold block">Account Suspended by Administrator</span>
+                <span className="text-rose-400/80">{profile.suspendedReason || "Administrative hold applied."}</span>
+              </div>
+            </div>
+            <a href="mailto:support@spark.ai" className="underline font-semibold hover:text-white">
+              Contact Support
+            </a>
+          </div>
+        )}
+
         <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>

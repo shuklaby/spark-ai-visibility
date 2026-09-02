@@ -6,106 +6,204 @@ service cloud.firestore {
       return request.auth != null;
     }
     
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email == 'shukla.by@gmail.com' ||
+        request.auth.token.email == 'admin@spark.ai' ||
+        request.auth.token.email == 'support@spark.ai' ||
+        request.auth.token.email == 'admin@sparkvisibility.ai' ||
+        request.auth.token.email == 'admin@sparkgentech.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
-    // User profiles
-    match /users/{userId} {
+    function isDocOwner(data) {
+      return isAuthenticated() && (
+        ("userId" in data && data.userId == request.auth.uid) ||
+        ("ownerId" in data && data.ownerId == request.auth.uid)
+      );
+    }
+
+    function isOwnerOrAdmin(data) {
+      return isAuthenticated() && (isDocOwner(data) || isAdmin());
+    }
+
+    // Admins registry
+    match /admins/{adminId} {
       allow read: if isAuthenticated();
-      allow create, update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow write: if isAdmin();
+    }
+
+    // User profiles & user subcollections (projects/audits)
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
+
+      match /projects/{projectId} {
+        allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+        match /audits/{auditId} {
+          allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+        }
+      }
+      match /audits/{auditId} {
+        allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      }
     }
 
     // Websites / Projects
     match /websites/{websiteId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // Audits
     match /audits/{auditId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // AEO Records & Questions
     match /aeo_records/{recordId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // GEO Records & Prioritized Actions
     match /geo_records/{recordId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // Schema Audits
     match /schema_audits/{auditId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // User Saved Generated Schemas
     match /saved_schemas/{schemaId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // User Saved Generated Content Pieces
     match /saved_content/{contentId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // Competitor Audits & Gap Analysis Reports
     match /competitor_audits/{reportId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // AI & Search Generated Queries (AI Query Generator)
     match /saved_queries/{queryId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // AI Visibility Monitoring Queries
     match /monitoring_queries/{queryId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // AI Visibility Monitoring Observations
     match /monitoring_observations/{observationId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // AI Monitoring Provider Configurations
     match /monitoring_provider_configs/{configId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
     }
 
     // AI Visibility Reports
     match /visibility_reports/{reportId} {
-      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+    }
+
+    // AI Credit Transaction Logs
+    match /credit_transactions/{transactionId} {
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Billing Payment Records
+    match /payments/{paymentId} {
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Agencies
+    match /agencies/{agencyId} {
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+    }
+
+    // Agency Clients
+    match /agency_clients/{clientId} {
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+    }
+
+    // Agency Projects
+    match /agency_projects/{projectId} {
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+    }
+
+    // Agency Team Members
+    match /agency_members/{memberId} {
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+    }
+
+    // White-Label Settings
+    match /white_label_settings/{settingsId} {
+      allow read: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+      allow create: if isAuthenticated() && (isDocOwner(request.resource.data) || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource == null || isOwnerOrAdmin(resource.data));
+    }
+
+    // Admin System Errors Log
+    match /system_errors/{errorId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+
+    // Admin Sales & Inbound Leads
+    match /leads/{leadId} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update, delete: if isAdmin();
     }
   }
 }

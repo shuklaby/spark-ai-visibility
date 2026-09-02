@@ -51,10 +51,10 @@ export function MyWebsitesPage({ onNavigate }: { onNavigate: (page: DashboardPag
     setActiveWebsiteId(site.id);
     setAuditingSite(site);
     try {
-      await runAudit(site.id);
+      await runAudit(site.id, site.url);
       onNavigate("audit");
     } catch (e) {
-      console.error(e);
+      console.error("[MyWebsitesPage] Audit execution error:", e);
     } finally {
       setAuditingSite(null);
     }

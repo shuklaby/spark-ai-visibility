@@ -37,10 +37,12 @@ import { AuditDetailsModal } from "../../components/modals/AuditDetailsModal";
 export function AuditPage({ onNavigate }: { onNavigate: (page: DashboardPage) => void }) {
   const { activeWebsite, websites, setActiveWebsiteId, audits, auditsLoading, runAudit } = useWebsites();
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
+  const [latestAuditResult, setLatestAuditResult] = useState<AuditResult | null>(null);
   const [isAuditing, setIsAuditing] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   
   // Custom URL input in audit bar
   const [urlInput, setUrlInput] = useState<string>(activeWebsite?.url || "");
@@ -55,12 +57,13 @@ export function AuditPage({ onNavigate }: { onNavigate: (page: DashboardPage) =>
     }
   }, [activeWebsite?.url]);
 
-  const currentAudit: AuditResult | null = selectedAuditId
-    ? audits.find((a) => a.id === selectedAuditId) || (audits.length > 0 ? audits[0] : null)
-    : (audits.length > 0 ? audits[0] : null);
+  const currentAudit: AuditResult | null =
+    (selectedAuditId ? audits.find((a) => a.id === selectedAuditId) : null) ||
+    latestAuditResult ||
+    (audits.length > 0 ? audits[0] : null);
 
   const handleRunAudit = async (customTargetUrl?: string) => {
-    const target = customTargetUrl || urlInput || activeWebsite?.url;
+    const target = (customTargetUrl || urlInput || activeWebsite?.url || "").trim();
     if (!target) {
       setIsAddModalOpen(true);
       return;
@@ -68,13 +71,24 @@ export function AuditPage({ onNavigate }: { onNavigate: (page: DashboardPage) =>
 
     setIsAuditing(true);
     setErrorMessage(null);
+    setSuccessMessage(null);
     try {
-      const siteId = activeWebsite?.id || "temp_" + Date.now();
-      const result = await runAudit(siteId);
+      console.log("[AuditPage] Starting audit execution for target URL:", target);
+      const siteId = activeWebsite?.id || "";
+      const result = await runAudit(siteId, target);
+      
+      console.log("[AuditPage] Audit result received successfully:", result.id, "Overall score:", result.overallScore);
+      setLatestAuditResult(result);
       setSelectedAuditId(result.id);
+      setSuccessMessage("Audit completed successfully.");
+      
+      // Auto-clear success message after 5 seconds
+      setTimeout(() => {
+        setSuccessMessage(null);
+      }, 5000);
     } catch (err: any) {
-      console.error("Audit Execution Error:", err);
-      setErrorMessage(err.message || "Failed to complete audit with live crawler & Gemini.");
+      console.error("[AuditPage] Audit Execution Error:", err);
+      setErrorMessage(err.message || "Failed to complete audit. Please check the website URL and try again.");
     } finally {
       setIsAuditing(false);
     }
@@ -114,6 +128,34 @@ export function AuditPage({ onNavigate }: { onNavigate: (page: DashboardPage) =>
 
   return (
     <div className="space-y-6">
+      {/* Informative Progress State */}
+      {isAuditing && (
+        <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-200 text-xs flex items-center justify-between gap-3 animate-pulse">
+          <div className="flex items-center gap-2.5">
+            <RefreshCw className="w-4 h-4 text-indigo-400 animate-spin shrink-0" />
+            <span className="font-medium">Please wait, your audit is being processed...</span>
+          </div>
+          <span className="text-[11px] text-indigo-400 hidden sm:inline">Evaluating SEO, AEO & GEO signals</span>
+        </div>
+      )}
+
+      {/* Success Notification */}
+      {successMessage && (
+        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="font-semibold">{successMessage}</span>
+          </div>
+          <button
+            onClick={() => setSuccessMessage(null)}
+            className="text-slate-400 hover:text-white text-xs font-semibold px-2 py-1 rounded cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Error Alert */}
       {errorMessage && (
         <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">

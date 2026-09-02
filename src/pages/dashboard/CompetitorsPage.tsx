@@ -30,6 +30,8 @@ import { CompetitorInputCard } from "../../components/competitors/CompetitorInpu
 import { CompetitorMatrixDashboard } from "../../components/competitors/CompetitorMatrixDashboard";
 import { AiGapAnalysisView } from "../../components/competitors/AiGapAnalysisView";
 import { CompetitorReportHistory } from "../../components/competitors/CompetitorReportHistory";
+import { InsufficientCreditsModal } from "../../components/modals/InsufficientCreditsModal";
+import { RazorpayCheckoutModal } from "../../components/modals/RazorpayCheckoutModal";
 
 export function CompetitorsPage({ onNavigate }: { onNavigate: (page: DashboardPage) => void }) {
   const { activeWebsite } = useWebsites();
@@ -54,6 +56,10 @@ export function CompetitorsPage({ onNavigate }: { onNavigate: (page: DashboardPa
   const [savedReports, setSavedReports] = useState<CompetitorAnalysisReport[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Modals
+  const [insufficientCreditsModal, setInsufficientCreditsModal] = useState(false);
+  const [checkoutModal, setCheckoutModal] = useState(false);
 
   // Synchronize yourUrl from active website
   useEffect(() => {
@@ -90,6 +96,11 @@ export function CompetitorsPage({ onNavigate }: { onNavigate: (page: DashboardPa
       return;
     }
 
+    if (!user) {
+      setError("Please log in to run competitor analysis.");
+      return;
+    }
+
     const filteredCompetitors = competitorUrls.filter((u) => u.trim().length > 0).slice(0, 5);
     if (filteredCompetitors.length === 0) {
       setError("Please provide at least 1 competitor URL.");
@@ -100,6 +111,22 @@ export function CompetitorsPage({ onNavigate }: { onNavigate: (page: DashboardPa
     setError(null);
 
     try {
+      // Deduct AI credits for Competitor analysis (5 credits)
+      const creditRes = await dbService.deductCredits({
+        userId: user.uid,
+        operation: "Competitor analysis",
+        creditsToDeduct: 5,
+        websiteId: activeWebsite?.id,
+        websiteDomain: activeWebsite?.domain || yourUrl.replace(/^https?:\/\//i, "").split("/")[0],
+        details: `Competitor gap analysis against ${filteredCompetitors.length} sites`,
+      });
+
+      if (!creditRes.success) {
+        setInsufficientCreditsModal(true);
+        setAnalyzing(false);
+        return;
+      }
+
       const res = await fetch("/api/competitors/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -124,7 +151,7 @@ export function CompetitorsPage({ onNavigate }: { onNavigate: (page: DashboardPa
         try {
           await dbService.saveCompetitorAudit(report);
           setSavedReports((prev) => [report, ...prev.filter((r) => r.id !== report.id)]);
-          showToast("Competitor benchmark saved to project history!");
+          showToast("Competitor benchmark saved to project history (5 credits deducted)!");
         } catch (saveErr) {
           console.error("Error saving competitor audit to Firestore:", saveErr);
         }
@@ -266,6 +293,24 @@ export function CompetitorsPage({ onNavigate }: { onNavigate: (page: DashboardPa
           )}
         </div>
       )}
+
+      {/* Insufficient Credits Prompt */}
+      <InsufficientCreditsModal
+        isOpen={insufficientCreditsModal}
+        onClose={() => setInsufficientCreditsModal(false)}
+        onUpgradeClick={() => {
+          setInsufficientCreditsModal(false);
+          setCheckoutModal(true);
+        }}
+        operationName="Competitor analysis"
+        requiredCredits={5}
+      />
+
+      {/* Upgrade Checkout Modal */}
+      <RazorpayCheckoutModal
+        isOpen={checkoutModal}
+        onClose={() => setCheckoutModal(false)}
+      />
     </div>
   );
 }

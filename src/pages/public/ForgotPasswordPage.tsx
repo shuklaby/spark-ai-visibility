@@ -27,7 +27,16 @@ export function ForgotPasswordPage({ onNavigate }: { onNavigate: (page: PublicPa
       setSubmitted(true);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Failed to send reset email");
+      const code = err?.code || "";
+      const msg = String(err?.message || "");
+      if (code === "auth/user-not-found" || msg.includes("auth/user-not-found") || code === "auth/invalid-credential") {
+        setError("No account found with this email address. Please check your spelling or sign up.");
+      } else if (code === "auth/invalid-email" || msg.includes("auth/invalid-email")) {
+        setError("Please enter a valid email address.");
+      } else {
+        const cleaned = msg.replace(/^Firebase:\s*Error\s*\(([^)]+)\)\.?/i, "$1").trim();
+        setError(cleaned || "Failed to send reset email. Please try again.");
+      }
     } finally {
       setLoading(false);
     }

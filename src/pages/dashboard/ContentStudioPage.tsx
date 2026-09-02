@@ -20,6 +20,8 @@ import { ContentTypeSelector } from "../../components/contentStudio/ContentTypeS
 import { ContentInputsForm } from "../../components/contentStudio/ContentInputsForm";
 import { ContentOutputViewer } from "../../components/contentStudio/ContentOutputViewer";
 import { SavedContentLibrary } from "../../components/contentStudio/SavedContentLibrary";
+import { InsufficientCreditsModal } from "../../components/modals/InsufficientCreditsModal";
+import { RazorpayCheckoutModal } from "../../components/modals/RazorpayCheckoutModal";
 
 const DEFAULT_INPUTS: ContentStudioInputs = {
   contentType: "blog",
@@ -52,6 +54,10 @@ export function ContentStudioPage({ onNavigate }: { onNavigate: (page: Dashboard
   const [isSaved, setIsSaved] = useState(false);
   const [currentDocId, setCurrentDocId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Modals
+  const [insufficientCreditsModal, setInsufficientCreditsModal] = useState(false);
+  const [checkoutModal, setCheckoutModal] = useState(false);
 
   // Initialize defaults from activeWebsite or query seed when available
   useEffect(() => {
@@ -127,11 +133,32 @@ export function ContentStudioPage({ onNavigate }: { onNavigate: (page: Dashboard
 
   const handleGenerate = async () => {
     if (!inputs.topic.trim()) return;
+    if (!user) {
+      setError("Please log in to generate AI content.");
+      return;
+    }
+
     setLoading(true);
     setError(null);
     setIsSaved(false);
 
     try {
+      // Deduct AI credits for Content Generation (3 credits)
+      const creditRes = await dbService.deductCredits({
+        userId: user.uid,
+        operation: "Content generation",
+        creditsToDeduct: 3,
+        websiteId: activeWebsite?.id,
+        websiteDomain: activeWebsite?.domain,
+        details: `Generated ${inputs.contentType} on ${inputs.topic}`,
+      });
+
+      if (!creditRes.success) {
+        setInsufficientCreditsModal(true);
+        setLoading(false);
+        return;
+      }
+
       const res = await fetch("/api/ai/content-studio/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -146,7 +173,7 @@ export function ContentStudioPage({ onNavigate }: { onNavigate: (page: Dashboard
       const data: GeneratedContentResult = await res.json();
       setResult(data);
       setCurrentDocId(null);
-      showToast("Content bundle generated successfully!");
+      showToast("Content bundle generated successfully (3 credits deducted)!");
     } catch (err: any) {
       console.error("Content Studio Generation Error:", err);
       setError(err.message || "Failed to generate content with Gemini 3.7 Flash");
@@ -351,6 +378,24 @@ export function ContentStudioPage({ onNavigate }: { onNavigate: (page: Dashboard
           )}
         </div>
       )}
+
+      {/* Insufficient Credits Prompt */}
+      <InsufficientCreditsModal
+        isOpen={insufficientCreditsModal}
+        onClose={() => setInsufficientCreditsModal(false)}
+        onUpgradeClick={() => {
+          setInsufficientCreditsModal(false);
+          setCheckoutModal(true);
+        }}
+        operationName="Content generation"
+        requiredCredits={3}
+      />
+
+      {/* Upgrade Checkout Modal */}
+      <RazorpayCheckoutModal
+        isOpen={checkoutModal}
+        onClose={() => setCheckoutModal(false)}
+      />
     </div>
   );
 }

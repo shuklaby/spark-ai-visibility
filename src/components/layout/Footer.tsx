@@ -119,7 +119,7 @@ export function Footer({ onNavigate }: FooterProps) {
                   onClick={() => onNavigate("login")}
                   className="hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  Sign In
+                  Seller Sign In
                 </button>
               </li>
               <li>
@@ -127,7 +127,16 @@ export function Footer({ onNavigate }: FooterProps) {
                   onClick={() => onNavigate("register")}
                   className="hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  Create Account
+                  Create Seller Account
+                </button>
+              </li>
+              <li>
+                <button
+                  id="footer-admin-login-link"
+                  onClick={() => onNavigate("admin-login")}
+                  className="text-amber-400/80 hover:text-amber-300 transition-colors cursor-pointer text-left flex items-center gap-1 font-medium"
+                >
+                  <Shield className="w-3 h-3 text-amber-400" /> Admin Portal
                 </button>
               </li>
               <li>

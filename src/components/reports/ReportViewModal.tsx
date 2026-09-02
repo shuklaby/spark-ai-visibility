@@ -26,6 +26,7 @@ import { AiVisibilityReport, ReportCriticalIssue, ReportOpportunity } from "../.
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { generateStandaloneReportHtml } from "../../lib/reportHtmlExport";
+import { useAgency } from "../../context/AgencyContext";
 import {
   ResponsiveContainer,
   BarChart,
@@ -47,6 +48,7 @@ interface ReportViewModalProps {
 }
 
 export function ReportViewModal({ report, onClose }: ReportViewModalProps) {
+  const { whiteLabelSettings, isAgencyPlan } = useAgency();
   const [activeTab, setActiveTab] = useState<"overview" | "issues" | "opportunities" | "competitors" | "actions" | "roadmap">("overview");
   const [issueFilter, setIssueFilter] = useState<string>("all");
 
@@ -78,7 +80,10 @@ export function ReportViewModal({ report, onClose }: ReportViewModalProps) {
   };
 
   const handleDownloadHtml = () => {
-    const htmlContent = generateStandaloneReportHtml(report);
+    const htmlContent = generateStandaloneReportHtml(
+      report,
+      isAgencyPlan ? whiteLabelSettings || undefined : undefined
+    );
     const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

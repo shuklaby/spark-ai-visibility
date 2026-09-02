@@ -63,7 +63,7 @@ export function HomePage({ onNavigate, onAuditRequest }: HomePageProps) {
           name: new URL(cleanUrl).hostname,
           url: cleanUrl,
         });
-        await runAudit(newSite.id);
+        await runAudit(newSite.id, cleanUrl);
         onNavigate("dashboard");
       } catch (err: any) {
         console.error(err);

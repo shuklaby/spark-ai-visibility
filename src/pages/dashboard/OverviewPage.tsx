@@ -45,7 +45,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (page: DashboardPage)
     setIsAuditing(true);
     setErrorMessage(null);
     try {
-      await runAudit(activeWebsite.id);
+      await runAudit(activeWebsite.id, activeWebsite.url);
       onNavigate("audit");
     } catch (e: any) {
       console.error(e);
@@ -81,7 +81,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (page: DashboardPage)
         <div className="space-y-1 z-10">
           <div className="flex items-center gap-2">
             <span className="text-[10px] uppercase tracking-widest text-indigo-400 font-bold">Visibility Command Center</span>
-            <Badge variant="primary">{profile?.plan ? profile.plan.toUpperCase() : "PRO"}</Badge>
+            <Badge variant="primary">{profile?.plan ? profile.plan.toUpperCase() : "FREE"} PLAN</Badge>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Welcome, {profile?.displayName || "Search Leader"}
@@ -93,7 +93,29 @@ export function OverviewPage({ onNavigate }: { onNavigate: (page: DashboardPage)
           </p>
         </div>
 
-        <div className="flex items-center gap-3 z-10 shrink-0">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 z-10 shrink-0">
+          {/* Prominent AI Credits Overview Pill */}
+          <div
+            onClick={() => onNavigate("billing")}
+            className="flex items-center justify-between sm:justify-start gap-2.5 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-indigo-500/40 hover:bg-white/[0.06] transition-all cursor-pointer"
+            title="Manage AI Credits & Subscription"
+          >
+            <div className="p-1 rounded-lg bg-indigo-500/10 text-indigo-400">
+              <Zap className="w-4 h-4 fill-indigo-400/20" />
+            </div>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <span>AI Credits:</span>
+                <span className="text-emerald-400">
+                  {profile?.creditsRemaining !== undefined ? profile.creditsRemaining.toLocaleString() : (profile?.creditsTotal || 10).toLocaleString()}
+                </span>
+                <span className="text-slate-400 font-normal">
+                  / {(profile?.creditsTotal || 10).toLocaleString()} remaining
+                </span>
+              </div>
+            </div>
+          </div>
+
           {activeWebsite ? (
             <Button
               id="overview-run-audit-btn"
